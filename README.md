@@ -2,7 +2,7 @@
 
 Transport Buddy is a web app for getting around Norway by public transport. You pick where you are and where you want to go, and it shows route options on a map together with nearby stops and the positions of buses, trains and ferries.
 
-![Home screen in dark mode](docs/screenshots/home-dark.png)
+<img width="1280" height="800" alt="home-menu" src="https://github.com/user-attachments/assets/b657cd18-58c1-4d1e-9596-14866a4afb88" />
 
 ## Features
 
