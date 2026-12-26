@@ -130,6 +130,47 @@ npm start
 
 Open <http://localhost:3000> and allow location access when the browser asks.
 
+### Run with Docker (The easier way)
+
+You only need [Docker Desktop](https://www.docker.com/products/docker-desktop/). Create these three files next to the code:
+
+`.env` in the top folder:
+
+```ini
+MONGO_URI=mongodb://mongodb:27017/transport_buddy
+OPENWEATHER_API_KEY=your-key
+RAPIDAPI_KEY=your-key
+```
+
+`backend/.env`:
+
+```ini
+PORT=5000
+OPENAI_API_KEY=your-key
+```
+
+`frontend/.env`:
+
+```ini
+REACT_APP_API_URL=http://localhost:5000
+REACT_APP_CARTO_KEY=your-key
+```
+
+Start everything:
+
+```bash
+docker compose up --build
+```
+
+The first time, load the stops from a second terminal:
+
+```bash
+docker compose cp backend/transit_data/stops.txt mongodb:/tmp/stops.txt
+docker compose exec mongodb mongoimport --db transport_buddy --collection stops --type csv --headerline --file /tmp/stops.txt
+```
+
+Then open <http://localhost:3000>. To run it without Docker, follow the steps below.
+
 ## Known issues
 
 - **Vehicles:** the address of the vehicle service is hard-coded in `backend/src/routes/index.ts`. If that service is offline, no vehicles appear. The service is started by hand with `dotnet run`. For local testing, `backend/vehicles.json` holds a saved snapshot that you can serve at `http://localhost:5052/vehicles`, using the commented-out address in the same file.
