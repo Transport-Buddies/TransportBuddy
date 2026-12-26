@@ -39,7 +39,7 @@ The three dots above the search box are the loading state of the weather haiku, 
 | --- | --- | --- |
 | `frontend/` | React 19, TypeScript, Tailwind CSS, Leaflet | The home, map and settings pages |
 | `backend/` | Express, TypeScript, Mongoose | The API that the frontend calls |
-| MongoDB | | Stores the Norwegian stops used on the map |
+| MongoDB | | Stores the stops used on the map |
 | `misc/GtfsRealtimeVehicle/` | .NET 8, Redis | Subscribes to Entur's SIRI vehicle feed and serves the latest positions |
 | `misc/GtfsShapeImporter/` | .NET 8 | Demo service that replays a single vehicle along a saved route |
 
