@@ -1,117 +1,142 @@
 # Transport Buddy
 
-Transport Buddy is a full-stack application that consists of a React frontend and an Express backend.
+Transport Buddy is a web app for getting around Norway by public transport. You pick where you are and where you want to go, and it shows route options on a map together with nearby stops and the positions of buses, trains and ferries.
 
-## Project Structure
+![Home screen in dark mode](docs/screenshots/home-dark.png)
 
+## Features
+
+- **Trip search** with address suggestions for places in Norway, or your current location as the starting point.
+- **Map** with vehicle markers that show the line number and point in the direction of travel. The app asks for new positions every 5 seconds.
+- **Route options** drawn on the map, with walking legs dashed, and step-by-step details for the route you select.
+- **Nearby stops** that appear as you zoom in, with the distance from you to each one.
+- **Right-click menu** on the map to set the origin or destination, or to reset both.
+- **Travel history** of your last 20 trips, saved in the browser, with one-click re-routing.
+- **Weather haiku** on the home screen: the current weather, as told by an AI playing the philosopher Zhuangzi.
+- **Settings** for dark mode and for the zoom level at which stops appear.
+
+## Screenshots
+
+![Map of Stavanger with vehicle markers showing their line numbers](docs/screenshots/map-light.png)
+
+| Map (dark mode) | Nearby stops |
+| --- | --- |
+| ![Dark map of Stavanger with vehicle markers](docs/screenshots/map-dark.png) | ![Stops around the user's position in central Stavanger](docs/screenshots/stops-light.png) |
+
+| Search with suggestions | Last trip (dark mode) |
+| --- | --- |
+| ![Address suggestions while typing an origin](docs/screenshots/search-light.png) | ![Last trip card on the home screen](docs/screenshots/trip-dark.png) |
+
+| Home (light mode) | Settings |
+| --- | --- |
+| ![Home screen in light mode](docs/screenshots/home-light.png) | ![Settings page](docs/screenshots/settings-light.png) |
+
+The three dots above the search box are the loading state of the weather haiku, which needs API keys to appear.
+
+## How it works
+
+| Part | Built with | What it does |
+| --- | --- | --- |
+| `frontend/` | React 19, TypeScript, Tailwind CSS, Leaflet | The home, map and settings pages |
+| `backend/` | Express, TypeScript, Mongoose | The API that the frontend calls |
+| MongoDB | | Stores the Norwegian stops used on the map |
+| `misc/GtfsRealtimeVehicle/` | .NET 8, Redis | Subscribes to Entur's SIRI vehicle feed and serves the latest positions |
+| `misc/GtfsShapeImporter/` | .NET 8 | Demo service that replays a single vehicle along a saved route |
+
+### API
+
+| Endpoint | Query parameters | Returns | Depends on |
+| --- | --- | --- | --- |
+| `GET /api/vehicles` | none | Current vehicle positions | The vehicle service |
+| `GET /api/stops` | `lat`, `lon`, `radius` (degrees, up to 0.5) | Stops around a point | MongoDB |
+| `GET /api/routes` | `origin`, `destination` (each `lat,lon`) | Route options | BusMaps on RapidAPI |
+| `GET /api/weather-commentary` | `lat`, `lon` | The weather haiku | OpenWeather and OpenAI |
+
+## Getting started
+
+### You need
+
+- Node.js 22 and npm
+- MongoDB running on port 27017
+- [MongoDB Database Tools](https://www.mongodb.com/docs/database-tools/), for `mongoimport`
+
+### 1. Install
+
+```bash
+git clone https://github.com/Transport-Buddies/TransportBuddy
+cd TransportBuddy
+npm install
+cd backend && npm install
+cd ../frontend && npm install
 ```
-Transport_buddy
-├── backend                # Express backend
-│   ├── src
-│   │   ├── app.ts         # Entry point for the Express server
-│   │   └── routes
-│   │       └── index.ts   # API routes for the Express server
-│   ├── package.json       # Server-side dependencies and scripts
-│   └── tsconfig.json      # TypeScript configuration for the server
-├── frontend               # React frontend
-│   ├── public
-│   │   └── index.html     # Main HTML file for the React app
-│   ├── src
-│   │   ├── App.tsx        # Main App component
-│   │   ├── index.tsx      # Entry point for the React application
-│   │   └── components
-│   │       └── HelloPage
-│   │       │  ├── HelloPage.css
-│   │       │  └── HelloPage.tsx   # Only displays hello world, for now 
-│   │       └── Loader
-│   │           └── Loader.tsx     # Basic Loading animation
-│   │       └── MapPage
-│   │           ├── MapPage.css
-│   │           └── MapPage.tsx    # For now, just for Geolocation API testing
-│   ├── package.json       # Client-side dependencies and scripts
-│   └── tsconfig.json      # TypeScript configuration for the client
-└── README.md              # This documentation
+
+If the `frontend` and `backend` folders are inside a subfolder of your clone, run these from that subfolder. Don't skip the first `npm install`: the frontend uses a package that is only listed in the top-level `package.json`.
+
+### 2. Configure
+
+Create `backend/.env`:
+
+```ini
+PORT=5000
+MONGO_URI=mongodb://localhost:27017/transport_buddy
+OPENAI_API_KEY=your-key
+OPENWEATHER_API_KEY=your-key
+RAPIDAPI_KEY=your-key
 ```
 
-### Prerequisites
+Create `frontend/.env`:
 
-- Node.js
-- npm (Node package manager)
-- Docker Desktop
-- MongoDB community edition
+```ini
+REACT_APP_API_URL=http://localhost:5000
+REACT_APP_CARTO_KEY=your-key
+```
 
-#### For testing Api:
-- Postman application, wget or curl (any of them should work depending on the location of test)
+You can also set these as environment variables on your computer. Restart `npm start` after changing them. Don't commit your `.env` files.
 
-### Local Installation (also first time)
+| Key | Used for | Without it |
+| --- | --- | --- |
+| `OPENAI_API_KEY` | Writing the weather haiku | The backend won't start. Any placeholder text gets it running, without the haiku. |
+| `OPENWEATHER_API_KEY` | Current weather | No haiku |
+| `RAPIDAPI_KEY` | Route options | No routes on the map |
+| `REACT_APP_CARTO_KEY` | Map background ([free key from CARTO](https://carto.com/basemaps/apikey)) | The map shows an "API KEY REQUIRED" watermark |
 
-1. Clone the repository:
+Address search uses the Google Maps JavaScript API with the Places library and geocoding. Its key is set in the script tag in `frontend/public/index.html`.
 
-   ```
-   git clone https://github.com/Transport-Buddies/TransportBuddy
-   cd Transport_buddy
-   ```
+### 3. Load the stops
 
-2. Install the client dependencies:
+From the `backend` folder:
 
-   ```
-   cd frontend
-   npm install
-   ```
+```bash
+mongoimport --uri mongodb://localhost:27017/transport_buddy --collection stops --type csv --headerline --file transit_data/stops.txt
+```
 
-3. Install the server dependencies:
+This imports about 143,000 stops and only needs to be done once.
 
-   ```
-   cd ../backend
-   npm install
-   ```
+### 4. Run
 
-### Locally Running the Application
+Start the backend:
 
-1. Start the Express server (important to start the backend server first):
+```bash
+cd backend
+npm run dev
+```
 
-   ```
-   cd backend
-   npm run dev
-   ```
+Then start the frontend in a second terminal:
 
-2. In a new terminal, start the React application:
+```bash
+cd frontend
+npm start
+```
 
-   ```
-   cd client
-   npm start
-   ```
+Open <http://localhost:3000> and allow location access when the browser asks.
 
-3. Open your browser and navigate to `http://localhost:3000` to view the application.
+## Known issues
 
-### Using Docker Compose
+- **Vehicles:** the address of the vehicle service is hard-coded in `backend/src/routes/index.ts`. If that service is offline, no vehicles appear. The service is started by hand with `dotnet run`. For local testing, `backend/vehicles.json` holds a saved snapshot that you can serve at `http://localhost:5052/vehicles`, using the commented-out address in the same file.
+- **Docker Compose:** `docker-compose up --build` does not give a working app yet. `lucide-react` is missing from `frontend/package.json`, and `PORT` and `OPENAI_API_KEY` are not passed to the backend container.
+- **Line numbers:** Kolumbus, Vy and some other operators send only a line id, so the backend looks the number up in `backend/transit_data/routes.txt`. When an operator changes its lines, new ones show a vehicle ID or a blank marker until you replace that file with the latest `routes.txt` from [Entur's GTFS data for Norway](https://storage.googleapis.com/marduk-production/outbound/gtfs/rb_norway-aggregated-gtfs.zip) (a download of over 500 MB).
+- **Address suggestions:** if the page loads before the Google Maps script does, suggestions stay off. Opening Settings and going back to the home page turns them on.
 
-1. Make sure docker desktop is running.
+## License
 
-2. Build and start the containers:
-
-   ```
-   docker-compose up --build
-   ```
-
-3. Once the containers are running, the backend will be accessible at `http://localhost:5000` and the frontend at `http://localhost:3000`.
-
-4. To stop the containers, run:
-
-   ```
-   docker-compose down
-   ```
-
-* Incase you wanna delete corrupted cache or free up space (will sadly happen often):
-   ```
-   docker builder prune --force
-   ```
-* For logs:
-
-   ```
-   docker-compose logs
-   ```
-
-## Usage
-
-So far, only displays a simple "Hello, World!" message on the client-side.
+MIT. See [LICENSE](LICENSE).

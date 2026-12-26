@@ -113,16 +113,20 @@ export const getEffectiveMapTheme = (): 'light' | 'dark' => {
   return mapTheme as 'light' | 'dark';
 };
 
+// CARTO requires an API key for its map tiles. It is read from the environment so it stays out of the code.
+const cartoKey = process.env.REACT_APP_CARTO_KEY;
+const cartoKeyParam = cartoKey ? `?key=${encodeURIComponent(cartoKey)}` : '';
+
 // Map tile layer configurations
 export const MAP_TILE_LAYERS = {
   light: {
-    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+    url: `https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png${cartoKeyParam}`,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/">CARTO</a>',
     subdomains: 'abcd',
     maxZoom: 19,
   },
   dark: {
-    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+    url: `https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png${cartoKeyParam}`,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/">CARTO</a>',
     subdomains: 'abcd',
     maxZoom: 19,

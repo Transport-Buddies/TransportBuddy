@@ -81,6 +81,7 @@ interface GTFSTrip {
 // In-memory GTFS data cache
 let gtfsRoutes: GTFSRoute[] = [];
 let gtfsTrips: GTFSTrip[] = [];
+let lineNamesByRouteId = new Map<string, string>();
 let gtfsDataLoaded = false;
 let isLoading = false;
 
@@ -116,6 +117,9 @@ async function loadGTFSData() {
     const routesPath = path.join(__dirname, '../../transit_data/routes.txt');
     if (fs.existsSync(routesPath)) {
       gtfsRoutes = await parseCSV(routesPath);
+      lineNamesByRouteId = new Map(
+        gtfsRoutes.map((route) => [route.route_id, route.route_short_name])
+      );
       console.log(`Loaded ${gtfsRoutes.length} routes`);
     }
     
@@ -229,6 +233,18 @@ async function resolveRoute(originRef: string, destinationRef: string, direction
     console.error('Error resolving route:', error);
     return null;
   }
+}
+
+// Some operators (Kolumbus, Vy) leave the line name out of the feed but do send the line's id.
+// Looks that id up in routes.txt. Vehicles that already have a line name are left untouched.
+function fillMissingLineNames(vehicles: Record<string, any>): Record<string, any> {
+  for (const vehicle of Object.values(vehicles)) {
+    if (vehicle.publishedLineName?.trim()) continue;
+
+    const lineName = lineNamesByRouteId.get(vehicle.lineRef);
+    if (lineName) vehicle.publishedLineName = lineName;
+  }
+  return vehicles;
 }
 
 // Enhanced vehicle data processing - only process vehicles that need route resolution
@@ -394,7 +410,7 @@ export const setRoutes = (app: Express) => {
             // const enhancedVehicles = await enhanceVehicleData(vehicles);
                 
             // res.status(200).json(enhancedVehicles);
-            res.status(200).json(vehicles);
+            res.status(200).json(fillMissingLineNames(vehicles));
         } else {
             res.status(response.status).json({ error: 'Failed to fetch vehicle data from microservice' });
         }
