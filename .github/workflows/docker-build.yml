@@ -2,9 +2,9 @@ name: CI - Docker Compose Build
 
 on:
   push:
-    branches: [staging]
+    branches: [main]
   pull_request:
-    branches: [staging]
+    branches: [main]
 
 jobs:
   build:
