@@ -89,6 +89,7 @@ Create `frontend/.env`:
 ```ini
 REACT_APP_API_URL=http://localhost:5000
 REACT_APP_CARTO_KEY=your-key
+REACT_APP_GOOGLE_API_KEY=your-key
 ```
 
 You can also set these as environment variables on your computer. Restart `npm start` after changing them. Don't commit your `.env` files.
@@ -99,8 +100,9 @@ You can also set these as environment variables on your computer. Restart `npm s
 | `OPENWEATHER_API_KEY` | Current weather | No haiku |
 | `RAPIDAPI_KEY` | Route options | No routes on the map |
 | `REACT_APP_CARTO_KEY` | Map background ([free key from CARTO](https://carto.com/basemaps/apikey)) | The map shows an "API KEY REQUIRED" watermark |
+| `REACT_APP_GOOGLE_API_KEY` | Address search | No address suggestions |
 
-Address search uses the Google Maps JavaScript API with the Places library and geocoding. Its key is set in the script tag in `frontend/public/index.html`.
+Address search uses the Google Maps JavaScript API with the Places library and geocoding. Browser keys are visible to anyone who opens the app, so restrict yours in [Google Cloud](https://console.cloud.google.com/apis/credentials) to your app's address (`http://localhost:3000`) and to the Maps JavaScript API, Places API (New) and Geocoding API.
 
 ### 3. Load the stops
 
